@@ -1,0 +1,1318 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>数学学習サポートシステム</title>
+  <!-- Google Fonts: Noto Sans JP と Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+  
+  <style>
+    /* ==========================================
+       1. デザインシステム (CSS変数 & ベーススタイル)
+       ========================================== */
+    :root {
+      --primary: #451a03;        /* 深いオレンジブラウン */
+      --primary-light: #78350f;  /* ウォームブラウン */
+      --accent: #ea580c;         /* アクティブオレンジ */
+      --accent-gradient: linear-gradient(135deg, #f97316 0%, #f59e0b 100%); /* オレンジからアンバーへの温かいグラデーション */
+      --success: #059669;        /* 正解時のエメラルドグリーン */
+      --success-bg: #ecfdf5;
+      --success-border: #a7f3d0;
+      --error: #e11d48;          /* 不正解時のローズレッド */
+      --error-bg: #fff1f2;
+      --error-border: #ffe4e6;
+      --bg: #fffbeb;             /* 極薄のアンバー/ウォームホワイト背景 */
+      --card-bg: #ffffff;
+      --text: #1e293b;           /* 読みやすいスレートチャコール */
+      --text-light: #475569;
+      --border: #fed7aa;         /* 優しいオレンジベージュの境界線 */
+      --choice-hover-bg: #fff7ed; /* ホバーした時の背景色（極薄のオレンジ） */
+      
+      --font-main: 'Noto Sans JP', sans-serif;
+      --font-number: 'Outfit', sans-serif;
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+      --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+      --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+      --transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+    body {
+      font-family: var(--font-main);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    /* アプリケーションコンテナ */
+    .app-container {
+      width: 100%;
+      max-width: 540px;
+      background: var(--card-bg);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    /* ヘッダーデザイン */
+    .app-header {
+      background: var(--accent-gradient);
+      color: #ffffff;
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      position: relative;
+    }
+    .app-header h1 {
+      font-size: 1.35rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+    .sheet-badge {
+      display: inline-block;
+      background: rgba(255, 255, 255, 0.25);
+      padding: 0.25rem 0.75rem;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      margin-top: 0.5rem;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    /* プログレスバー */
+    .progress-container {
+      height: 6px;
+      background: rgba(0, 0, 0, 0.1);
+      width: 100%;
+      position: absolute;
+      bottom: 0;
+      left: 0;
+    }
+    .progress-bar {
+      height: 100%;
+      background: #ffffff;
+      width: 0%;
+      transition: width 0.4s ease;
+    }
+    /* スクリーン（各画面）の基本スタイル */
+    .screen {
+      padding: 2rem 1.5rem;
+      display: none; /* 初期状態は非表示 */
+      animation: fadeIn 0.4s ease forwards;
+    }
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    /* アクティブなスクリーンのみ表示 */
+    .screen.active {
+      display: block;
+    }
+    /* ==========================================
+       2. コモンスタイル (フォーム、グリッド、カードなど)
+       ========================================== */
+    .form-group {
+      margin-bottom: 1.5rem;
+      text-align: left;
+    }
+    .form-label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 0.5rem;
+      color: var(--primary-light);
+    }
+    .input-field {
+      width: 100%;
+      padding: 1rem 1.25rem;
+      font-size: 1.1rem;
+      border: 2px solid var(--border);
+      border-radius: 12px;
+      background-color: #fbfbfe;
+      color: var(--text);
+      font-family: inherit;
+      outline: none;
+      transition: var(--transition);
+    }
+    .input-field:focus {
+      border-color: var(--accent);
+      background-color: #ffffff;
+      box-shadow: 0 0 0 4px rgba(234, 88, 12, 0.15);
+    }
+    /* select要素の微調整 */
+    select.input-field {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='24' height='24' viewBox='0 0 24 24' fill='none' stroke='%2378350f' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'></polyline></svg>");
+      background-repeat: no-repeat;
+      background-position: right 1.25rem center;
+      background-size: 1.2rem;
+      padding-right: 3rem;
+      cursor: pointer;
+    }
+    /* エラーメッセージ */
+    .error-message {
+      color: var(--error);
+      font-size: 0.875rem;
+      font-weight: 500;
+      margin-top: 0.5rem;
+      display: none;
+      align-items: center;
+      gap: 0.25rem;
+    }
+    /* 入力欄エラー状態 */
+    .input-field.error {
+      border-color: var(--error);
+      background-color: var(--error-bg);
+    }
+    /* ボタン共通 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      min-height: 54px;
+      padding: 0.75rem 1.5rem;
+      font-size: 1.1rem;
+      font-weight: 700;
+      color: #ffffff;
+      background: var(--accent-gradient);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: var(--shadow-md);
+      transition: var(--transition);
+      user-select: none;
+      text-decoration: none;
+      gap: 0.5rem;
+    }
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-lg);
+      filter: brightness(1.05);
+    }
+    .btn:active {
+      transform: translateY(0) scale(0.98);
+    }
+    .btn:disabled {
+      background: var(--border);
+      color: var(--text-light);
+      cursor: not-allowed;
+      transform: none;
+      box-shadow: none;
+    }
+    /* 戻るボタン用のサブボタン */
+    .btn-secondary {
+      background: transparent;
+      color: var(--primary-light);
+      border: 2px solid var(--border);
+      box-shadow: none;
+      margin-top: 1rem;
+    }
+    .btn-secondary:hover {
+      background-color: var(--choice-hover-bg);
+      border-color: var(--accent);
+      color: var(--accent);
+      box-shadow: none;
+    }
+    /* ==========================================
+       3. ホーム画面（トップページ）のUI
+       ========================================== */
+    .home-intro {
+      text-align: center;
+      margin-bottom: 2rem;
+      color: var(--text-light);
+    }
+    .home-intro p {
+      margin-bottom: 0.5rem;
+    }
+    .menu-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      width: 100%;
+      margin-bottom: 1.5rem;
+    }
+    .menu-card {
+      background: var(--card-bg);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 1.75rem 1.5rem;
+      cursor: pointer;
+      transition: var(--transition);
+      text-align: left;
+      display: flex;
+      align-items: center;
+      gap: 1.25rem;
+      box-shadow: var(--shadow-sm);
+      width: 100%;
+    }
+    .menu-card:hover {
+      border-color: var(--accent);
+      background-color: var(--choice-hover-bg);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+    .menu-card-icon {
+      font-size: 2.5rem;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 16px;
+      background: var(--bg);
+    }
+    .menu-card-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .menu-card-title {
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .menu-card-desc {
+      font-size: 0.85rem;
+      color: var(--text-light);
+      line-height: 1.4;
+    }
+    /* ==========================================
+       4. 動画視聴画面のUI
+       ========================================== */
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+      max-height: 400px;
+      overflow-y: auto;
+      padding-right: 0.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .video-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border: 2px solid var(--border);
+      border-radius: 14px;
+      background: var(--card-bg);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+    .video-item:hover {
+      border-color: var(--accent);
+      background-color: var(--choice-hover-bg);
+    }
+    .video-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.25rem;
+    }
+    .video-unit {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--accent);
+      background-color: rgba(234, 88, 12, 0.08);
+      padding: 0.15rem 0.5rem;
+      border-radius: 9999px;
+      align-self: flex-start;
+    }
+    .video-title {
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .video-play-icon {
+      font-size: 1.5rem;
+      color: var(--accent);
+    }
+    /* YouTubeプレイヤーのコンテナ */
+    .player-container {
+      display: none;
+      flex-direction: column;
+      gap: 1rem;
+      animation: fadeIn 0.4s ease forwards;
+    }
+    .player-wrapper {
+      position: relative;
+      width: 100%;
+      padding-top: 56.25%; /* 16:9 Aspect Ratio */
+      background: #000000;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+    .player-wrapper iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    /* ==========================================
+       5. 課題提出画面 & カメラ撮影UI
+       ========================================== */
+    .camera-container {
+      margin: 1.5rem 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 1rem;
+    }
+    .camera-preview-wrapper {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background-color: #0f172a;
+      border-radius: 16px;
+      overflow: hidden;
+      position: relative;
+      border: 2px dashed var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .camera-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .camera-placeholder {
+      color: #94a3b8;
+      text-align: center;
+      padding: 2rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .camera-placeholder-icon {
+      font-size: 3rem;
+    }
+    /* 撮影後の画像プレビュー */
+    .captured-image {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: none;
+    }
+    .camera-controls {
+      display: flex;
+      gap: 1rem;
+      width: 100%;
+    }
+    /* ==========================================
+       6. 判定結果画面（○×表示）
+       ========================================== */
+    .result-header {
+      text-align: center;
+      margin-bottom: 1.5rem;
+    }
+    .result-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0.8rem;
+      margin-bottom: 2rem;
+    }
+    .result-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 1rem 1.25rem;
+      border-radius: 14px;
+      border: 2px solid var(--border);
+      background: var(--card-bg);
+    }
+    .result-item.correct {
+      background-color: var(--success-bg);
+      border-color: var(--success-border);
+      color: var(--success);
+    }
+    .result-item.incorrect {
+      background-color: var(--error-bg);
+      border-color: var(--error-border);
+      color: var(--error);
+    }
+    .result-item-info {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 700;
+      font-size: 1.1rem;
+    }
+    .result-item-badge {
+      font-size: 1.5rem;
+      font-weight: 900;
+    }
+    /* ローディングオーバーレイ */
+    .loading-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(255, 255, 255, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      backdrop-filter: blur(4px);
+    }
+    .spinner {
+      width: 48px;
+      height: 48px;
+      border: 4px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      margin-bottom: 1.25rem;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .loading-text {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--primary-light);
+      text-align: center;
+    }
+    /* API警告バナー (ローカルダミーモード時の案内) */
+    .api-warning {
+      background-color: #fffbeb;
+      border: 1px solid #fef3c7;
+      color: #b45309;
+      padding: 0.75rem 1rem;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      margin-bottom: 1.25rem;
+      display: none;
+      align-items: flex-start;
+      gap: 0.5rem;
+      text-align: left;
+    }
+    /* ==========================================
+       7. スマホ対応 (モバイルファースト・レスポンシブ)
+       ========================================== */
+    @media (max-width: 480px) {
+      body {
+        padding: 0.5rem;
+      }
+      .app-container {
+        border-radius: 16px;
+        box-shadow: none;
+        border: none;
+      }
+      .screen {
+        padding: 1.5rem 1rem;
+      }
+      .btn {
+        min-height: 50px;
+        font-size: 1rem;
+      }
+      .input-field {
+        padding: 0.85rem 1rem;
+        font-size: 1rem;
+      }
+      .menu-card {
+        padding: 1.25rem 1rem;
+        gap: 0.8rem;
+      }
+      .menu-card-icon {
+        width: 50px;
+        height: 50px;
+        font-size: 2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- アプリ本体コンテナ -->
+  <div class="app-container">
+    
+    <!-- ヘッダー -->
+    <header class="app-header">
+      <h1 id="app-title">数学学習システム</h1>
+      <span class="sheet-badge" id="sheet-badge">ホーム</span>
+      <!-- プログレスバー -->
+      <div class="progress-container">
+        <div class="progress-bar" id="progress-bar"></div>
+      </div>
+    </header>
+    <!-- ローディング表示 -->
+    <div class="loading-overlay" id="loading-overlay">
+      <div class="spinner"></div>
+      <div class="loading-text" id="loading-text">読み込み中...</div>
+    </div>
+    <!-- 1. ホーム画面 (トップページ) -->
+    <section class="screen active" id="home-screen">
+      <!-- API警告バナー (GAS未設定時のデモ表示) -->
+      <div class="api-warning" id="api-warning">
+        <span>⚠️</span>
+        <div>
+          <strong>デモモードで動作中:</strong> スプレッドシート（Questionsシート）からデータを読み込めないため、ローカルのダミーデータを使用しています。
+        </div>
+      </div>
+      
+      <div class="home-intro">
+        <h2>学習メニュー</h2>
+        <p>行う学習を選択してください。</p>
+      </div>
+      <div class="menu-grid">
+        <!-- 動画視聴カード -->
+        <div class="menu-card" id="go-video-btn">
+          <div class="menu-card-icon">📺</div>
+          <div class="menu-card-info">
+            <span class="menu-card-title">動画を視聴する</span>
+            <span class="menu-card-desc">単元の解説動画を見て、手元のノートで課題を解きましょう。（反転授業用）</span>
+          </div>
+        </div>
+        
+        <!-- 課題提出カード -->
+        <div class="menu-card" id="go-submit-btn">
+          <div class="menu-card-icon">📝</div>
+          <div class="menu-card-info">
+            <span class="menu-card-title">課題を提出する</span>
+            <span class="menu-card-desc">解いたノートをスマホのカメラで撮影し、Geminiで自動採点を行います。</span>
+          </div>
+        </div>
+      </div>
+    </section>
+    <!-- 2. 動画視聴画面 -->
+    <section class="screen" id="video-screen">
+      <div class="form-group">
+        <label class="form-label" for="video-unit-select">単元を選択してください</label>
+        <select id="video-unit-select" class="input-field">
+          <option value="all">すべての単元</option>
+          <!-- JSで動的にオプションを追加 -->
+        </select>
+      </div>
+      <!-- 動画リスト -->
+      <div class="video-list" id="video-list-container">
+        <!-- JSで動的に動画項目を生成 -->
+      </div>
+      <!-- YouTube動画再生エリア -->
+      <div class="player-container" id="player-container">
+        <h3 id="playing-title" class="form-label">解説動画</h3>
+        <div class="player-wrapper">
+          <iframe id="youtube-player" src="" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+        </div>
+        <button class="btn btn-secondary" id="close-player-btn">動画再生を閉じる</button>
+      </div>
+      <button class="btn btn-secondary" id="video-back-btn">ホームに戻る</button>
+    </section>
+    <!-- 3. 課題提出画面 (問題選択＆カメラ撮影) -->
+    <section class="screen" id="submit-screen">
+      <!-- 生徒ID入力 -->
+      <div class="form-group">
+        <label class="form-label" for="student-id">生徒ID</label>
+        <input type="text" id="student-id" class="input-field" placeholder="例: STU001" autocomplete="off">
+        <div class="error-message" id="student-id-error">
+          <span>❌</span> 生徒IDを入力してください。
+        </div>
+      </div>
+      <!-- 単元名選択 -->
+      <div class="form-group">
+        <label class="form-label" for="submit-unit-select">提出する単元</label>
+        <select id="submit-unit-select" class="input-field">
+          <option value="" disabled selected>単元を選択してください</option>
+          <!-- JSで動的に追加 -->
+        </select>
+        <div class="error-message" id="submit-unit-error">
+          <span>❌</span> 単元を選択してください。
+        </div>
+      </div>
+      <!-- テスト番号選択 -->
+      <div class="form-group">
+        <label class="form-label" for="submit-test-select">テスト番号</label>
+        <select id="submit-test-select" class="input-field" disabled>
+          <option value="" disabled selected>先に単元を選択してください</option>
+          <!-- JSで動的に追加 -->
+        </select>
+        <div class="error-message" id="submit-test-error">
+          <span>❌</span> テスト番号を選択してください。
+        </div>
+      </div>
+      <!-- カメラ撮影エリア -->
+      <div class="camera-container">
+        <span class="form-label">ノート（解答）の写真撮影</span>
+        <div class="camera-preview-wrapper" id="camera-wrapper">
+          <!-- ビデオ映像表示 -->
+          <video id="camera-video" class="camera-video" autoplay playsinline></video>
+          <!-- 撮影画像表示（撮影後） -->
+          <img id="captured-image" class="captured-image" src="" alt="撮影した画像">
+          <!-- 未起動時のプレースホルダー -->
+          <div class="camera-placeholder" id="camera-placeholder">
+            <span class="camera-placeholder-icon">📷</span>
+            <span>「カメラを起動」を押してください。<br>またはファイルを選択してください。</span>
+          </div>
+        </div>
+        <!-- カメラ操作用ボタン -->
+        <div class="camera-controls">
+          <button class="btn" id="start-camera-btn">カメラを起動</button>
+          <button class="btn btn-secondary" id="capture-btn" style="display: none;">シャッターを切る</button>
+          <button class="btn btn-secondary" id="retake-btn" style="display: none;">撮り直す</button>
+        </div>
+        
+        <!-- ファイルアップロードのフォールバック (PC開発環境・カメラ非対応デバイス用) -->
+        <div class="form-group" style="width: 100%; margin-top: 0.5rem; text-align: center;">
+          <span style="font-size: 0.85rem; color: var(--text-light);">または、画像ファイルを直接選択:</span>
+          <input type="file" id="file-input" accept="image/*" style="margin-top: 0.5rem; width: 100%;">
+        </div>
+      </div>
+      <button class="btn" id="upload-submit-btn" disabled>課題を提出して判定</button>
+      <button class="btn btn-secondary" id="submit-back-btn">ホームに戻る</button>
+    </section>
+    <!-- 4. 結果判定表示画面 -->
+    <section class="screen" id="result-screen">
+      <div class="result-header">
+        <h2>判定結果</h2>
+        <p id="result-summary">判定中...</p>
+      </div>
+      <!-- 問題ごとの○×結果リスト -->
+      <div class="result-list" id="result-list-container">
+        <!-- JSで動的に追加 -->
+      </div>
+      <!-- アクションボタン -->
+      <div id="result-actions">
+        <!-- JSで動的に追加 -->
+      </div>
+    </section>
+    <!-- 5. 完全終了画面 -->
+    <section class="screen" id="finish-screen">
+      <div class="finish-container">
+        <div class="finish-icon">🎉</div>
+        <div class="finish-title">おめでとうございます！</div>
+        <div class="finish-message" id="finish-message">
+          すべての課題の採点が「○（正解）」になりました！<br>
+          本日の数学の課題はこれで完了です。<br>
+          動画をもう一度見直したい場合は、ホームに戻ってください。
+        </div>
+      </div>
+      <button class="btn" id="finish-home-btn">ホームに戻る</button>
+    </section>
+  </div>
+  <script>
+    /**
+     * 数学学習サポートシステム: フロントエンド制御ロジック
+     */
+    // --- システム設定 ---
+    // ここにデプロイ後にコピーしたウェブアプリのURLを貼り付けます。
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwK-7nOyVk2lQyV1ZaIVg9K70NLtuel5oegmxKLdammP4urHVtjiJWCVwUFI2nuVmw/exec"; 
+    // フォールバック用ダミーデータ
+    const DUMMY_QUESTIONS = [
+      {
+        id: "M-01-01",
+        unit: "2次関数",
+        testNo: "テスト1",
+        questionNo: "問1",
+        videoUrl: "https://www.youtube.com/embed/Fst6fQp4Pew",
+        correctAnswer: "x = 2, -3",
+        explanation: "2x^2 + 2x - 12 = 0 を解く。\n両辺を2で割って、\nx^2 + x - 6 = 0\n因数分解して、\n(x + 3)(x - 2) = 0\nよって、x = 2, -3"
+      },
+      {
+        id: "M-01-02",
+        unit: "2次関数",
+        testNo: "テスト1",
+        questionNo: "問2",
+        videoUrl: "https://www.youtube.com/embed/Fst6fQp4Pew",
+        correctAnswer: "y = 2(x-1)^2 + 3",
+        explanation: "y = 2x^2 - 4x + 5 を平方完成する。\ny = 2(x^2 - 2x) + 5\n= 2{(x - 1)^2 - 1} + 5\n= 2(x - 1)^2 - 2 + 5\n= 2(x - 1)^2 + 3\nよって、頂点は(1, 3)"
+      },
+      {
+        id: "M-01-03",
+        unit: "2次関数",
+        testNo: "テスト2",
+        questionNo: "問1",
+        videoUrl: "https://www.youtube.com/embed/Fst6fQp4Pew",
+        correctAnswer: "x > 4",
+        explanation: "不等式 3x - 5 > x + 3 を解く。\n2x > 8\nよって、x > 4"
+      },
+      {
+        id: "M-02-01",
+        unit: "三角比",
+        testNo: "テスト1",
+        questionNo: "問1",
+        videoUrl: "https://www.youtube.com/embed/J32R0c4n-oM",
+        correctAnswer: "sin A = 3/5",
+        explanation: "直角三角形において、対辺が3、斜辺が5であるため、定義より sin A = 3/5"
+      },
+      {
+        id: "M-02-02",
+        unit: "三角比",
+        testNo: "テスト1",
+        questionNo: "問2",
+        videoUrl: "https://www.youtube.com/embed/J32R0c4n-oM",
+        correctAnswer: "cos A = 4/5",
+        explanation: "直角三角形において、隣辺が4、斜辺が5であるため、定義より cos A = 4/5"
+      }
+    ];
+    // --- アプリケーションの状態管理 ---
+    let appState = {
+      questions: [],
+      studentId: "",
+      selectedUnit: "",
+      selectedTest: "",
+      cameraStream: null,
+      capturedImageBase64: null,
+      isDemoMode: false
+    };
+    // --- DOM要素の取得 ---
+    const elements = {
+      homeScreen: document.getElementById("home-screen"),
+      videoScreen: document.getElementById("video-screen"),
+      submitScreen: document.getElementById("submit-screen"),
+      resultScreen: document.getElementById("result-screen"),
+      finishScreen: document.getElementById("finish-screen"),
+      
+      sheetBadge: document.getElementById("sheet-badge"),
+      progressBar: document.getElementById("progress-bar"),
+      loadingOverlay: document.getElementById("loading-overlay"),
+      loadingText: document.getElementById("loading-text"),
+      apiWarning: document.getElementById("api-warning"),
+      
+      goVideoBtn: document.getElementById("go-video-btn"),
+      goSubmitBtn: document.getElementById("go-submit-btn"),
+      
+      videoUnitSelect: document.getElementById("video-unit-select"),
+      videoListContainer: document.getElementById("video-list-container"),
+      playerContainer: document.getElementById("player-container"),
+      playingTitle: document.getElementById("playing-title"),
+      youtubePlayer: document.getElementById("youtube-player"),
+      closePlayerBtn: document.getElementById("close-player-btn"),
+      videoBackBtn: document.getElementById("video-back-btn"),
+      
+      studentIdInput: document.getElementById("student-id"),
+      studentIdError: document.getElementById("student-id-error"),
+      submitUnitSelect: document.getElementById("submit-unit-select"),
+      submitUnitError: document.getElementById("submit-unit-error"),
+      submitTestSelect: document.getElementById("submit-test-select"),
+      submitTestError: document.getElementById("submit-test-error"),
+      cameraVideo: document.getElementById("camera-video"),
+      capturedImage: document.getElementById("captured-image"),
+      cameraPlaceholder: document.getElementById("camera-placeholder"),
+      startCameraBtn: document.getElementById("start-camera-btn"),
+      captureBtn: document.getElementById("capture-btn"),
+      retakeBtn: document.getElementById("retake-btn"),
+      fileInput: document.getElementById("file-input"),
+      uploadSubmitBtn: document.getElementById("upload-submit-btn"),
+      submitBackBtn: document.getElementById("submit-back-btn"),
+      
+      resultSummary: document.getElementById("result-summary"),
+      resultListContainer: document.getElementById("result-list-container"),
+      resultActions: document.getElementById("result-actions"),
+      
+      finishHomeBtn: document.getElementById("finish-home-btn")
+    };
+    // --- 初期化処理 ---
+    window.addEventListener("DOMContentLoaded", () => {
+      setupEventListeners();
+      loadData();
+    });
+    // --- データ取得ロジック ---
+    async function loadData() {
+      showLoader("問題データを取得しています...");
+      
+      // GASのスクリプトタグが含まれているか、またはURLが生成されていない場合はデモモード
+      if (GAS_API_URL.startsWith("<?=") || !GAS_API_URL || GAS_API_URL.trim() === "") {
+        console.warn("GAS環境ではないため、デモモードで起動します。");
+        activateDemoMode();
+        populateDropdowns();
+        hideLoader();
+        return;
+      }
+      try {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 6000);
+        const response = await fetch(`${GAS_API_URL}?action=getQuestions`, {
+          method: "GET",
+          mode: "cors",
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+        if (!response.ok) throw new Error("HTTPエラー: " + response.status);
+        const json = await response.json();
+        if (json && Array.isArray(json)) {
+          appState.questions = json;
+          appState.isDemoMode = false;
+          elements.apiWarning.style.display = "none";
+        } else {
+          throw new Error("データが配列ではありませんでした。");
+        }
+      } catch (error) {
+        console.error("データ取得に失敗しました。デモモードへ移行します:", error);
+        activateDemoMode();
+      } finally {
+        populateDropdowns();
+        hideLoader();
+      }
+    }
+    function activateDemoMode() {
+      appState.questions = DUMMY_QUESTIONS;
+      appState.isDemoMode = true;
+      elements.apiWarning.style.display = "flex";
+    }
+    function populateDropdowns() {
+      const units = [...new Set(appState.questions.map(q => q.unit))];
+      
+      elements.videoUnitSelect.innerHTML = '<option value="all">すべての単元</option>';
+      units.forEach(unit => {
+        const opt = document.createElement("option");
+        opt.value = unit;
+        opt.textContent = unit;
+        elements.videoUnitSelect.appendChild(opt);
+      });
+      elements.submitUnitSelect.innerHTML = '<option value="" disabled selected>単元を選択してください</option>';
+      units.forEach(unit => {
+        const opt = document.createElement("option");
+        opt.value = unit;
+        opt.textContent = unit;
+        elements.submitUnitSelect.appendChild(opt);
+      });
+      
+      elements.submitTestSelect.innerHTML = '<option value="" disabled selected>先に単元を選択してください</option>';
+      elements.submitTestSelect.disabled = true;
+    }
+    function handleUnitChange() {
+      const selectedUnit = elements.submitUnitSelect.value;
+      appState.selectedUnit = selectedUnit;
+      elements.submitUnitError.style.display = "none";
+      elements.submitUnitSelect.classList.remove("error");
+      const filtered = appState.questions.filter(q => q.unit === selectedUnit);
+      const tests = [...new Set(filtered.map(q => q.testNo))];
+      elements.submitTestSelect.innerHTML = '<option value="" disabled selected>テストを選択してください</option>';
+      tests.forEach(test => {
+        const opt = document.createElement("option");
+        opt.value = test;
+        opt.textContent = test;
+        elements.submitTestSelect.appendChild(opt);
+      });
+      
+      elements.submitTestSelect.disabled = false;
+      elements.submitTestError.style.display = "none";
+      elements.submitTestSelect.classList.remove("error");
+      checkFormValidity();
+    }
+    function handleTestChange() {
+      appState.selectedTest = elements.submitTestSelect.value;
+      elements.submitTestError.style.display = "none";
+      elements.submitTestSelect.classList.remove("error");
+      checkFormValidity();
+    }
+    function showScreen(screenId) {
+      if (screenId !== "submit-screen") {
+        stopCamera();
+      }
+      elements.homeScreen.classList.remove("active");
+      elements.videoScreen.classList.remove("active");
+      elements.submitScreen.classList.remove("active");
+      elements.resultScreen.classList.remove("active");
+      elements.finishScreen.classList.remove("active");
+      const activeScreen = document.getElementById(`${screenId}-screen`);
+      if (activeScreen) {
+        activeScreen.classList.add("active");
+      }
+      updateHeader(screenId);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function updateHeader(screenId) {
+      let badgeText = "ホーム";
+      let progressWidth = "0%";
+      switch (screenId) {
+        case "home":
+          badgeText = "メニュー";
+          progressWidth = "20%";
+          break;
+        case "video":
+          badgeText = "動画視聴";
+          progressWidth = "50%";
+          break;
+        case "submit":
+          badgeText = "課題提出";
+          progressWidth = "70%";
+          break;
+        case "result":
+          badgeText = "判定結果";
+          progressWidth = "90%";
+          break;
+        case "finish":
+          badgeText = "学習完了";
+          progressWidth = "100%";
+          break;
+      }
+      elements.sheetBadge.textContent = badgeText;
+      elements.progressBar.style.width = progressWidth;
+    }
+    function setupEventListeners() {
+      elements.goVideoBtn.addEventListener("click", () => {
+        showScreen("video");
+        renderVideoList();
+      });
+      elements.goSubmitBtn.addEventListener("click", () => {
+        showScreen("submit");
+        resetSubmissionForm();
+      });
+      elements.videoUnitSelect.addEventListener("change", renderVideoList);
+      elements.closePlayerBtn.addEventListener("click", closeVideoPlayer);
+      elements.videoBackBtn.addEventListener("click", () => showScreen("home"));
+      elements.submitUnitSelect.addEventListener("change", handleUnitChange);
+      elements.submitTestSelect.addEventListener("change", handleTestChange);
+      
+      elements.studentIdInput.addEventListener("input", () => {
+        elements.studentIdError.style.display = "none";
+        elements.studentIdInput.classList.remove("error");
+        checkFormValidity();
+      });
+      elements.startCameraBtn.addEventListener("click", startCamera);
+      elements.captureBtn.addEventListener("click", captureSnapshot);
+      elements.retakeBtn.addEventListener("click", retakePhoto);
+      elements.fileInput.addEventListener("change", handleFileSelect);
+      elements.uploadSubmitBtn.addEventListener("click", handleAssignmentSubmit);
+      elements.submitBackBtn.addEventListener("click", () => showScreen("home"));
+      elements.finishHomeBtn.addEventListener("click", () => showScreen("home"));
+    }
+    function renderVideoList() {
+      closeVideoPlayer();
+      const selectedUnit = elements.videoUnitSelect.value;
+      elements.videoListContainer.innerHTML = "";
+      const filteredQuestions = appState.questions.filter(q => {
+        if (selectedUnit === "all") return true;
+        return q.unit === selectedUnit;
+      });
+      const uniqueVideos = [];
+      const checkedKeys = new Set();
+      filteredQuestions.forEach(q => {
+        if (!q.videoUrl) return;
+        const key = `${q.unit}_${q.testNo}`;
+        if (!checkedKeys.has(key)) {
+          checkedKeys.add(key);
+          uniqueVideos.push({
+            unit: q.unit,
+            testNo: q.testNo,
+            videoUrl: q.videoUrl
+          });
+        }
+      });
+      if (uniqueVideos.length === 0) {
+        elements.videoListContainer.innerHTML = `<div style="text-align:center; padding:2rem; color:var(--text-light)">動画が見つかりませんでした。</div>`;
+        return;
+      }
+      uniqueVideos.forEach(video => {
+        const item = document.createElement("div");
+        item.className = "video-item";
+        item.innerHTML = `
+          <div class="video-info">
+            <span class="video-unit">${video.unit}</span>
+            <span class="video-title">${video.testNo} 解説動画</span>
+          </div>
+          <div class="video-play-icon">▶</div>
+        `;
+        item.addEventListener("click", () => playVideo(video.videoUrl, `${video.unit} ${video.testNo}`));
+        elements.videoListContainer.appendChild(item);
+      });
+    }
+    function playVideo(url, title) {
+      let embedUrl = url;
+      if (url.includes("watch?v=")) {
+        embedUrl = url.replace("watch?v=", "embed/");
+      } else if (url.includes("youtu.be/")) {
+        embedUrl = url.replace("youtu.be/", "youtube.com/embed/");
+      }
+      
+      elements.youtubePlayer.src = embedUrl;
+      elements.playingTitle.textContent = `${title} 解説動画`;
+      elements.playerContainer.style.display = "flex";
+      elements.playerContainer.scrollIntoView({ behavior: "smooth" });
+    }
+    function closeVideoPlayer() {
+      elements.youtubePlayer.src = "";
+      elements.playerContainer.style.display = "none";
+    }
+    async function startCamera() {
+      elements.fileInput.value = "";
+      elements.capturedImage.style.display = "none";
+      elements.cameraPlaceholder.style.display = "none";
+      elements.cameraVideo.style.display = "block";
+      try {
+        const constraints = {
+          video: {
+            facingMode: "environment",
+            width: { ideal: 1280 },
+            height: { ideal: 720 }
+          },
+          audio: false
+        };
+        appState.cameraStream = await navigator.mediaDevices.getUserMedia(constraints);
+        elements.cameraVideo.srcObject = appState.cameraStream;
+        
+        elements.startCameraBtn.style.display = "none";
+        elements.captureBtn.style.display = "inline-flex";
+        elements.retakeBtn.style.display = "none";
+      } catch (err) {
+        console.error("カメラ起動エラー:", err);
+        alert("カメラを起動できませんでした。ファイル選択から写真を選んでください。");
+        stopCamera();
+      }
+    }
+    function stopCamera() {
+      if (appState.cameraStream) {
+        appState.cameraStream.getTracks().forEach(track => track.stop());
+        appState.cameraStream = null;
+      }
+      elements.cameraVideo.srcObject = null;
+      elements.cameraVideo.style.display = "none";
+      elements.cameraPlaceholder.style.display = "flex";
+      
+      elements.startCameraBtn.style.display = "inline-flex";
+      elements.captureBtn.style.display = "none";
+      elements.retakeBtn.style.display = "none";
+    }
+    function captureSnapshot() {
+      if (!appState.cameraStream) return;
+      const video = elements.cameraVideo;
+      const canvas = document.createElement("canvas");
+      
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.85);
+      appState.capturedImageBase64 = dataUrl;
+      
+      elements.capturedImage.src = dataUrl;
+      elements.capturedImage.style.display = "block";
+      video.style.display = "none";
+      
+      stopCamera();
+      
+      elements.startCameraBtn.style.display = "none";
+      elements.captureBtn.style.display = "none";
+      elements.retakeBtn.style.display = "inline-flex";
+      
+      checkFormValidity();
+    }
+    function retakePhoto() {
+      appState.capturedImageBase64 = null;
+      elements.capturedImage.style.display = "none";
+      elements.capturedImage.src = "";
+      checkFormValidity();
+      startCamera();
+    }
+    function handleFileSelect(e) {
+      stopCamera();
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        appState.capturedImageBase64 = event.target.result;
+        elements.capturedImage.src = event.target.result;
+        elements.capturedImage.style.display = "block";
+        elements.cameraPlaceholder.style.display = "none";
+        
+        elements.startCameraBtn.style.display = "inline-flex";
+        elements.captureBtn.style.display = "none";
+        elements.retakeBtn.style.display = "none";
+        
+        checkFormValidity();
+      };
+      reader.readAsDataURL(file);
+    }
+    function checkFormValidity() {
+      const studentId = elements.studentIdInput.value.trim();
+      const unit = elements.submitUnitSelect.value;
+      const test = elements.submitTestSelect.value;
+      const hasImage = appState.capturedImageBase64 !== null;
+      const isValid = studentId !== "" && unit !== "" && test !== "" && hasImage;
+      elements.uploadSubmitBtn.disabled = !isValid;
+    }
+    function resetSubmissionForm() {
+      elements.studentIdInput.value = appState.studentId;
+      elements.submitUnitSelect.value = "";
+      elements.submitTestSelect.innerHTML = '<option value="" disabled selected>先に単元を選択してください</option>';
+      elements.submitTestSelect.disabled = true;
+      elements.fileInput.value = "";
+      appState.capturedImageBase64 = null;
+      elements.capturedImage.style.display = "none";
+      elements.capturedImage.src = "";
+      
+      elements.studentIdError.style.display = "none";
+      elements.studentIdInput.classList.remove("error");
+      elements.submitUnitError.style.display = "none";
+      elements.submitUnitSelect.classList.remove("error");
+      elements.submitTestError.style.display = "none";
+      elements.submitTestSelect.classList.remove("error");
+      
+      stopCamera();
+      checkFormValidity();
+    }
+    async function handleAssignmentSubmit() {
+      const studentId = elements.studentIdInput.value.trim();
+      const unit = elements.submitUnitSelect.value;
+      const test = elements.submitTestSelect.value;
+      
+      let hasError = false;
+      if (!studentId) {
+        elements.studentIdError.style.display = "flex";
+        elements.studentIdInput.classList.add("error");
+        hasError = true;
+      }
+      if (!unit) {
+        elements.submitUnitError.style.display = "flex";
+        elements.submitUnitSelect.classList.add("error");
+        hasError = true;
+      }
+      if (!test) {
+        elements.submitTestError.style.display = "flex";
+        elements.submitTestSelect.classList.add("error");
+        hasError = true;
+      }
+      if (!appState.capturedImageBase64) {
+        alert("写真を撮影するか、ファイルを選択してください。");
+        hasError = true;
+      }
+      
+      if (hasError) return;
+      appState.studentId = studentId;
+      appState.selectedUnit = unit;
+      appState.selectedTest = test;
+      showLoader("AIが答案を採点しています。少々お待ちください...");
+      if (appState.isDemoMode) {
+        setTimeout(() => {
+          const targetQuestions = appState.questions.filter(q => q.unit === unit && q.testNo === test);
+          const mockResults = targetQuestions.map(q => ({
+            questionId: q.id,
+            questionNo: q.questionNo,
+            result: Math.random() > 0.3 ? "○" : "×"
+          }));
+          renderGradingResults(mockResults);
+          hideLoader();
+          showScreen("result");
+        }, 2000);
+        return;
+      }
+      try {
+        const payload = {
+          action: "submitAssignment",
+          studentId: studentId,
+          unit: unit,
+          testNo: test,
+          image: appState.capturedImageBase64
+        };
+        const response = await fetch(GAS_API_URL, {
+          method: "POST",
+          mode: "cors",
+          headers: {
+            "Content-Type": "text/plain"
+          },
+          body: JSON.stringify(payload)
+        });
+        if (!response.ok) throw new Error("採点通信エラー: " + response.status);
+        const data = await response.json();
+        if (data.status === "success" && data.results) {
+          renderGradingResults(data.results);
+          showScreen("result");
+        } else {
+          throw new Error(data.message || "採点処理に失敗しました。");
+        }
+      } catch (error) {
+        console.error("提出エラー:", error);
+        alert("採点エラーが発生しました。デモ判定で表示します。\n詳細: " + error.message);
+        
+        const targetQuestions = appState.questions.filter(q => q.unit === unit && q.testNo === test);
+        const mockResults = targetQuestions.map(q => ({
+          questionId: q.id,
+          questionNo: q.questionNo,
+          result: Math.random() > 0.3 ? "○" : "×"
+        }));
+        renderGradingResults(mockResults);
+        showScreen("result");
+      } finally {
+        hideLoader();
+      }
+    }
+    function renderGradingResults(results) {
+      elements.resultListContainer.innerHTML = "";
+      const incorrectCount = results.filter(r => r.result === "×" || r.result === "x").length;
+      const isAllCorrect = incorrectCount === 0;
+      if (isAllCorrect) {
+        elements.resultSummary.textContent = "おめでとうございます！全問正解です！";
+      } else {
+        elements.resultSummary.textContent = `いくつかの問題に間違いがあります。解説動画を見直して再提出しましょう。`;
+      }
+      results.forEach(res => {
+        const qInfo = appState.questions.find(q => q.id === res.questionId) || { questionNo: res.questionNo || "問題" };
+        const isOk = res.result === "○" || res.result === "o" || res.result === "correct";
+        const item = document.createElement("div");
+        item.className = `result-item ${isOk ? "correct" : "incorrect"}`;
+        item.innerHTML = `
+          <div class="result-item-info">
+            <span class="result-item-badge">${isOk ? "○" : "×"}</span>
+            <span>${qInfo.questionNo}</span>
+          </div>
+          <span style="font-size:0.9rem">${isOk ? "正解" : "もう一度"}</span>
+        `;
+        elements.resultListContainer.appendChild(item);
+      });
+      elements.resultActions.innerHTML = "";
+      if (isAllCorrect) {
+        const nextBtn = document.createElement("button");
+        nextBtn.className = "btn";
+        nextBtn.textContent = "学習を完了する";
+        nextBtn.addEventListener("click", () => showScreen("finish"));
+        elements.resultActions.appendChild(nextBtn);
+      } else {
+        const reSubmitBtn = document.createElement("button");
+        reSubmitBtn.className = "btn";
+        reSubmitBtn.textContent = "×だった問題を再提出する";
+        reSubmitBtn.addEventListener("click", () => {
+          showScreen("submit");
+          appState.capturedImageBase64 = null;
+          elements.capturedImage.style.display = "none";
+          elements.capturedImage.src = "";
+          elements.fileInput.value = "";
+          checkFormValidity();
+          startCamera();
+        });
+        
+        const backHomeBtn = document.createElement("button");
+        backHomeBtn.className = "btn btn-secondary";
+        backHomeBtn.textContent = "一旦ホームに戻る";
+        backHomeBtn.addEventListener("click", () => showScreen("home"));
+        
+        elements.resultActions.appendChild(reSubmitBtn);
+        elements.resultActions.appendChild(backHomeBtn);
+      }
+    }
+    function showLoader(msg) {
+      elements.loadingText.textContent = msg || "読み込み中...";
+      elements.loadingOverlay.style.display = "flex";
+    }
+    function hideLoader() {
+      elements.loadingOverlay.style.display = "none";
+    }
+  </script>
+</body>
+</html>
